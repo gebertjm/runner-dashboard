@@ -1,0 +1,6 @@
+{
+  // Static page only: there is no server code, so every request is a free static-asset request.
+  "name": "runner-dashboard",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": "./public" }
+}
