@@ -1,0 +1,516 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src https://api.github.com; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Runners">
+<title>DailyTTRPG Actions runners</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg: #f8f8f5; --panel: #fff; --fg: #1d1e1b; --muted: #62645d; --line: #dcddd5; --axis: #c4c6bc;
+    --ok: #2f7d4f; --warn: #a86a10; --bad: #b4352d; --canceled: #aeb0a6;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #191a18; --panel: #232422; --fg: #ecede8; --muted: #a5a79e; --line: #3a3c37; --axis: #55574f; --ok: #6cb685; --warn: #dca548; --bad: #e5756b; --canceled: #777a70; }
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; background: var(--bg); color: var(--fg); font: 15px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; -webkit-text-size-adjust: 100%; }
+  main { max-width: 1160px; margin: 0 auto; padding: max(20px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) 48px max(16px, env(safe-area-inset-left)); display: grid; gap: 32px; }
+  h1 { font-size: 24px; font-weight: 600; line-height: 1.2; margin: 0; text-wrap: balance; }
+  h2 { font-size: 17px; font-weight: 600; margin: 0; }
+  p { margin: 0; }
+  a { color: inherit; text-decoration-color: var(--axis); text-underline-offset: 0.2em; }
+  a:hover { text-decoration-color: currentColor; }
+  :focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
+  .head, .group { display: grid; gap: 12px; min-width: 0; }
+  .head { gap: 6px; }
+  .note, .sub { color: var(--muted); font-size: 13px; }
+  .note { max-width: 75ch; }
+  .sub { display: block; }
+  .num { font-variant-numeric: tabular-nums; }
+  .bar { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; margin-top: 6px; }
+  .alert { border: 1px solid var(--warn); border-radius: 8px; padding: 10px 12px; max-width: 75ch; }
+  button, select, input[type=password] { font: inherit; color: inherit; background: var(--panel); border: 1px solid var(--axis); border-radius: 8px; padding: 9px 14px; min-height: 42px; max-width: 100%; }
+  select { padding-right: 8px; }
+  button { cursor: pointer; }
+  button:disabled { color: var(--muted); cursor: default; }
+  .primary { background: var(--fg); color: var(--bg); border-color: var(--fg); font-weight: 600; }
+  .plain { background: none; border: 0; padding: 0; min-height: 0; color: var(--muted); font-size: 13px; text-decoration: underline; text-decoration-color: var(--axis); text-underline-offset: 0.2em; }
+  .panel, .card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 16px; min-width: 0; }
+  .cards { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 310px), 1fr)); }
+  .card { display: flex; flex-direction: column; gap: 8px; }
+  .card h3 { font-size: inherit; font-weight: 600; margin: 0; overflow-wrap: anywhere; }
+  .state { display: inline-flex; align-items: center; gap: 0.45em; font-weight: 600; white-space: nowrap; }
+  .state::before { content: ""; width: 0.62em; height: 0.62em; border-radius: 50%; background: var(--tone); flex: none; }
+  .state.hollow::before { background: none; box-shadow: inset 0 0 0 2px var(--tone); }
+  dl { margin: auto 0 0; padding-top: 10px; border-top: 1px solid var(--line); display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 5px 12px; }
+  dt { color: var(--muted); }
+  dd { margin: 0; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+  table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  th { text-align: left; font-weight: 500; font-size: 13px; color: var(--muted); padding: 0 12px 8px 0; border-bottom: 1px solid var(--line); }
+  td { padding: 9px 12px 9px 0; border-bottom: 1px solid var(--line); vertical-align: top; overflow-wrap: anywhere; }
+  tbody tr:last-child td { border-bottom: 0; }
+  td.fixed { white-space: nowrap; }
+  .legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 13px; color: var(--muted); margin-bottom: 12px; }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .legend i { width: 11px; height: 11px; border-radius: 2px; }
+  .lanes { position: relative; }
+  .lane { margin-bottom: 14px; }
+  .lane p { font-size: 13px; overflow-wrap: anywhere; }
+  .track { position: relative; height: 24px; margin-top: 3px; border-bottom: 1px solid var(--axis); overflow: hidden; touch-action: pan-y; }
+  .track i { position: absolute; top: 0; bottom: 0; min-width: 2px; }
+  .hours { position: relative; height: 18px; font-size: 12px; color: var(--muted); }
+  .hours span { position: absolute; transform: translateX(-50%); white-space: nowrap; }
+  .tip { position: absolute; z-index: 2; pointer-events: none; max-width: 250px; background: var(--panel); border: 1px solid var(--axis); border-radius: 8px; padding: 8px 10px; font-size: 13px; overflow-wrap: anywhere; box-shadow: 0 4px 16px rgb(0 0 0 / .16); }
+  .tip b { display: block; font-weight: 600; }
+  .filters { display: flex; flex-wrap: wrap; gap: 8px; }
+  #connect { display: grid; gap: 20px; max-width: 560px; }
+  #connect ol { margin: 0; padding-left: 1.3em; display: grid; gap: 8px; }
+  #connect form { display: grid; gap: 12px; justify-items: start; }
+  #connect label { font-weight: 600; }
+  #connect .check { font-weight: 400; display: flex; gap: 8px; align-items: center; min-height: 32px; }
+  #connect input[type=password] { width: 100%; }
+  #connect .problem { color: var(--bad); }
+  @media (max-width: 680px) {
+    table, tbody { display: block; }
+    thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    tr { display: grid; grid-template-columns: minmax(0, 1fr) max-content; gap: 2px 12px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+    tbody tr:first-child { padding-top: 0; }
+    tbody tr:last-child { border-bottom: 0; padding-bottom: 0; }
+    td { border: 0; padding: 0; }
+    td.wide { grid-column: 1 / -1; color: var(--muted); font-size: 13px; }
+    td.end { text-align: right; }
+    td:empty { display: none; }
+  }
+</style>
+</head>
+<body>
+<main id="connect" hidden>
+  <div class="head">
+    <h1>DailyTTRPG Actions runners</h1>
+    <p>Connect to GitHub to see your runners live. You need a read-only token for the PWA-App repository.</p>
+  </div>
+  <ol>
+    <li><a id="tokenLink" target="_blank" rel="noopener noreferrer">Create the token on GitHub</a>. The name and permissions are filled in: Actions and Administration, both read-only.</li>
+    <li>Under Repository access, choose <b>Only select repositories</b>, then <b>PWA-App</b>.</li>
+    <li>Generate the token, copy it, and paste it here.</li>
+  </ol>
+  <form id="form">
+    <label for="token">GitHub token</label>
+    <input id="token" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="github_pat_…" required>
+    <label class="check"><input id="remember" type="checkbox" checked> Stay connected on this device</label>
+    <button class="primary" id="go">Connect</button>
+    <p class="problem" id="problem" role="alert" hidden></p>
+  </form>
+  <p class="note">The token stays in this browser and is sent only to GitHub. Administration is needed because GitHub counts the runner list as a repository setting.</p>
+</main>
+
+<main id="live" hidden>
+  <div class="head">
+    <h1>DailyTTRPG Actions runners</h1>
+    <p id="lede" class="num"></p>
+    <div class="bar">
+      <span class="note num" id="fresh" role="status"></span>
+      <button class="plain" id="disconnect" type="button">Disconnect</button>
+    </div>
+    <p class="alert" id="alert" role="alert" hidden></p>
+  </div>
+  <section class="group">
+    <h2>Runners</h2>
+    <div class="cards" id="cards"></div>
+  </section>
+  <section class="group" id="waitingGroup" hidden>
+    <h2>Waiting for a runner</h2>
+    <div class="panel"><table>
+      <thead><tr><th>Job</th><th>Needs a runner labeled</th><th>Queued</th><th>Waiting for</th></tr></thead>
+      <tbody id="waiting"></tbody>
+    </table></div>
+  </section>
+  <section class="group">
+    <h2>Last 24 hours</h2>
+    <div class="panel">
+      <div class="legend">
+        <span><i style="background:var(--ok)"></i>Passed</span><span><i style="background:var(--bad)"></i>Failed</span>
+        <span><i style="background:var(--canceled)"></i>Canceled</span><span><i style="background:var(--warn)"></i>Running</span>
+      </div>
+      <div class="lanes" id="lanes"></div>
+    </div>
+  </section>
+  <section class="group">
+    <div class="head">
+      <h2>Job history, last 7 days</h2>
+      <p class="note num" id="loading" hidden></p>
+    </div>
+    <div class="filters">
+      <select id="byRunner" aria-label="Runner"></select>
+      <select id="byResult" aria-label="Result">
+        <option value="">All results</option><option>Passed</option><option>Failed</option><option>Canceled</option><option>Never started</option>
+      </select>
+    </div>
+    <div class="panel"><table>
+      <thead><tr><th>Job</th><th>Result</th><th>Runner</th><th>Started</th><th>Took</th></tr></thead>
+      <tbody id="history"></tbody>
+    </table></div>
+    <div><button id="more" type="button" hidden>Show more jobs</button></div>
+  </section>
+</main>
+
+<script>
+'use strict';
+const REPO = 'gebertjm/PWA-App';
+const DAY = 864e5, KEEP = 7 * DAY, STEP = 25;
+const FAST = 15e3, SLOW = 30e3;            // Milliseconds between checks: with work in progress, and without.
+const TOKEN_KEY = 'runner-dashboard.token', CACHE_KEY = 'runner-dashboard.jobs.v1';
+const HOSTED = /^(ubuntu|windows|macos)/i, ONE_JOB = /^(.+)-[0-9a-f]{8,10}$/;
+
+const $ = (id) => document.getElementById(id);
+const el = (tag, props = {}, ...kids) => {
+  const node = Object.assign(document.createElement(tag), props);
+  node.append(...kids.filter((kid) => kid != null && kid !== ''));
+  return node;
+};
+const safely = (work, fallback) => { try { return work(); } catch { return fallback; } };
+const link = (url, text) => (/^https:\/\/github\.com\//.test(url || '') ? el('a', {href: url, target: '_blank', rel: 'noopener noreferrer'}, text) : text);
+const ms = (iso) => Date.parse(iso);
+const clock = (iso) => (iso ? new Date(iso).toLocaleString(undefined, {month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit'}) : '');
+const span = (length) => {
+  const s = Math.max(0, Math.round(length / 1000));
+  return s < 60 ? `${s}s` : s < 3600 ? `${Math.floor(s / 60)}m ${s % 60}s` : `${Math.floor(s / 3600)}h ${Math.floor((s % 3600) / 60)}m`;
+};
+const since = (iso) => { const node = el('span', {className: 'num'}, span(Date.now() - ms(iso))); node.dataset.since = iso; return node; };
+const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+
+// ---- Talking to GitHub ----
+let token = '', limitedUntil = 0, remaining = Infinity;
+async function api(path) {
+  let answer;
+  try {
+    // no-cache makes the browser ask GitHub "changed since?". An unchanged answer doesn't count against the hourly limit.
+    answer = await fetch(`https://api.github.com/repos/${REPO}/${path}`, {
+      cache: 'no-cache', headers: {Authorization: `Bearer ${token}`, Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28'}});
+  } catch { throw {kind: 'network'}; }
+  const left = answer.headers.get('x-ratelimit-remaining');
+  if (left !== null) remaining = Number(left);
+  if (answer.ok) return answer.json().catch(() => { throw {kind: 'network'}; });
+  if (answer.status === 401) throw {kind: 'token'};
+  const wait = Number(answer.headers.get('retry-after'));
+  if ((answer.status === 403 || answer.status === 429) && (left === '0' || wait)) {
+    limitedUntil = wait ? Date.now() + wait * 1000 : Number(answer.headers.get('x-ratelimit-reset')) * 1000 || Date.now() + 6e4;
+    throw {kind: 'limit'};
+  }
+  throw {kind: answer.status === 403 || answer.status === 404 ? 'denied' : 'server', status: answer.status};
+}
+
+// ---- Turning GitHub's jobs into rows ----
+const stepName = (name) => name.replace(/^Run /, '').replace(/@[0-9a-f]{40}$/, '');
+function toRow(run, job) {
+  const label = (job.labels || []).at(-1) || '', got = Boolean(job.runner_name), done = job.status === 'completed';
+  const hosted = job.runner_group_name === 'GitHub Actions' || (!got && HOSTED.test(label));
+  const single = got && !hosted && ONE_JOB.exec(job.runner_name);
+  const result = !done ? (job.status === 'in_progress' ? 'Running' : 'Waiting')
+    : !got ? 'Never started' : {success: 'Passed', failure: 'Failed', cancelled: 'Canceled', timed_out: 'Failed'}[job.conclusion] || job.conclusion;
+  const broke = (job.steps || []).find((step) => step.conclusion === 'failure') || (job.conclusion === 'failure' && (job.steps || []).find((step) => step.conclusion === 'cancelled'));
+  const now = (job.steps || []).find((step) => step.status === 'in_progress');
+  return {id: job.id, job: job.name, branch: run.head_branch || '', labels: job.labels || [], label, hosted, result,
+    machine: job.runner_name || '', runner: hosted ? `GitHub ${label}` : single ? `${single[1]}-*` : job.runner_name || '',
+    refused: hosted && !got && job.conclusion === 'failure',
+    detail: broke ? `${broke.conclusion === 'failure' ? 'Failed at' : 'Cut off at'}: ${stepName(broke.name)}`
+      : result === 'Never started' ? (job.conclusion === 'failure' ? 'GitHub refused to start it' : 'Canceled while waiting') : '',
+    step: now ? stepName(now.name) : '', queued: job.created_at, started: got ? job.started_at : null, finished: done ? job.completed_at : null, url: job.html_url};
+}
+
+// Finished runs never change unless rerun, so each is read once and kept in this browser.
+const runs = new Map();                      // run id -> {key, created, done, rows}
+const keyOf = (run) => `${run.run_attempt}|${run.updated_at}`;
+const has = (run) => { const kept = runs.get(run.id); return Boolean(kept && kept.done && kept.key === keyOf(run)); };
+async function readRun(run) {
+  const jobs = (await api(`actions/runs/${run.id}/jobs?filter=all&per_page=100`)).jobs;
+  const rows = jobs.filter((job) => job.conclusion !== 'skipped').map((job) => toRow(run, job));
+  runs.set(run.id, {key: keyOf(run), created: run.created_at, done: run.status === 'completed', rows});
+  changed = true;
+}
+let changed = true, rowsNow = [];
+function allRows() {
+  if (changed) {
+    rowsNow = [...runs.values()].flatMap((run) => run.rows).filter((row) => row.result === 'Waiting' || row.result === 'Running' || Date.now() - ms(row.started || row.queued) < KEEP)
+      .sort((a, b) => ms(b.started || b.queued) - ms(a.started || a.queued));
+    changed = false;
+  }
+  return rowsNow;
+}
+const loadCache = () => safely(() => {
+  for (const [id, run] of JSON.parse(localStorage.getItem(CACHE_KEY) || '[]')) if (Date.now() - ms(run.created) < KEEP) runs.set(id, run);
+  changed = true;
+});
+const saveCache = () => { if (safely(() => localStorage.getItem(TOKEN_KEY))) safely(() => localStorage.setItem(CACHE_KEY, JSON.stringify([...runs].filter(([, run]) => run.done && Date.now() - ms(run.created) < KEEP)))); };
+
+// ---- Checking for changes ----
+let runners = null, runnersDenied = false, active = new Map(), lastGood = 0, trouble = '', timer = 0, session = 0, checking = false, history = null;
+async function check() {
+  const mine = session;
+  if (checking || !token) return;
+  checking = true;
+  clearTimeout(timer);
+  try {
+    const lists = await Promise.allSettled([api('actions/runners?per_page=100'), api('actions/runs?per_page=100'),
+      api('actions/runs?status=queued&per_page=50'), api('actions/runs?status=in_progress&per_page=50')]);
+    if (mine !== session) return;
+    const failed = lists.slice(1).find((list) => list.status === 'rejected') || (lists[0].reason && lists[0].reason.kind !== 'denied' && lists[0]);
+    if (failed) throw failed.reason;
+    runnersDenied = lists[0].status === 'rejected';
+    runners = runnersDenied ? null : lists[0].value.runners;
+    const [recent, queued, going] = lists.slice(1).map((list) => list.value.workflow_runs);
+    const known = new Map([...recent, ...queued, ...going].map((run) => [run.id, run]));
+    const before = active;
+    active = new Map([...known].filter(([, run]) => run.status !== 'completed'));
+    // Runs that were going last time and aren't now have just finished.
+    const ended = await Promise.all([...before.keys()].filter((id) => !active.has(id)).map((id) => known.get(id) || api(`actions/runs/${id}`)));
+    await Promise.all([...active.values(), ...ended].map(readRun));
+    if (mine !== session) return;
+    lastGood = Date.now();
+    trouble = '';
+    if (ended.length) saveCache();
+    fillHistory(recent.filter((run) => run.status === 'completed'));
+  } catch (error) {
+    if (mine !== session) return;
+    if (error.kind === 'token') return disconnect('GitHub no longer accepts this token. It may have expired. Create a new one to reconnect.');
+    if (!error.kind) console.error(error);
+    trouble = error.kind === 'limit' ? `GitHub's hourly request limit is used up. Checking again at ${new Date(limitedUntil).toLocaleTimeString(undefined, {hour: 'numeric', minute: '2-digit'})}.`
+      : error.kind === 'denied' ? "GitHub won't show this token the PWA-App jobs. Check that the token includes PWA-App and Actions: read-only."
+      : "Can't reach GitHub right now. Trying again shortly.";
+  } finally {
+    if (mine === session) { checking = false; paint(); plan(); }
+  }
+}
+function plan() {
+  clearTimeout(timer);
+  if (document.hidden || !token) return;
+  const pause = limitedUntil > Date.now() ? limitedUntil - Date.now() + 1000 : active.size ? FAST : SLOW;
+  timer = setTimeout(check, pause);
+}
+
+// Reads the last 7 days once, newest first, a few runs at a time.
+async function fillHistory(recent) {
+  const todo = recent.filter((run) => !has(run) && run.conclusion !== 'skipped');
+  if (history) return void history.todo.unshift(...todo.filter((run) => !history.todo.some((other) => other.id === run.id)));
+  const first = !fillHistory.ran;
+  if (!first && !todo.length) return;
+  const mine = session;
+  history = {todo, done: 0, total: 0};
+  fillHistory.ran = true;
+  try {
+    for (let page = 2; first; page++) {
+      const older = (await api(`actions/runs?per_page=100&page=${page}`)).workflow_runs;
+      const within = older.filter((run) => Date.now() - ms(run.created_at) < KEEP);
+      history.todo.push(...within.filter((run) => run.status === 'completed' && run.conclusion !== 'skipped' && !has(run)));
+      if (mine !== session || !older.length || within.length < older.length) break;
+    }
+    const worker = async () => {
+      while (history.todo.length && mine === session && remaining > 300) {
+        await readRun(history.todo.shift());
+        history.done++;
+        if (history.done % 20 === 0) paint();
+        if (history.done % 100 === 0) saveCache();
+      }
+    };
+    await Promise.all([1, 2, 3, 4, 5].map(worker));
+  } catch (error) {
+    if (mine === session && first) fillHistory.ran = false;       // Try the rest again after the next good check.
+    if (!error.kind) console.error(error);
+  } finally {
+    if (mine === session) { history = null; saveCache(); paint(); }
+  }
+}
+
+// ---- Working out each runner's state ----
+const TONE = {Running: '--ok', Online: '--ok', Available: '--ok', Passed: '--ok', Offline: '--bad', Failed: '--bad', 'Refusing jobs': '--warn', 'Never started': '--warn', Waiting: '--warn'};
+const state = (text) => { const node = el('span', {className: `state${['Canceled', 'None registered'].includes(text) ? ' hollow' : ''}`}, text); node.style.setProperty('--tone', `var(${TONE[text] || '--muted'})`); return node; };
+const canRun = (runner, job) => { const own = runner.labels.map((label) => label.name.toLowerCase()); return job.labels.every((label) => own.includes(label.toLowerCase())); };
+
+function describeRunners() {
+  const rows = allRows(), waiting = rows.filter((row) => row.result === 'Waiting'), groups = new Map();
+  for (const runner of runners || []) {
+    const single = ONE_JOB.exec(runner.name), name = single ? `${single[1]}-*` : runner.name;
+    if (!groups.has(name)) groups.set(name, {name, single: Boolean(single), members: []});
+    groups.get(name).members.push(runner);
+  }
+  // A one-job runner is removed after its job, so between jobs its group may have no members.
+  if (runners) for (const row of rows) {
+    if (!row.hosted && row.runner.endsWith('-*') && !groups.has(row.runner) && Date.now() - ms(row.started) < DAY) groups.set(row.runner, {name: row.runner, single: true, members: []});
+  }
+  const local = [...groups.values()].sort((a, b) => a.single - b.single || a.name.localeCompare(b.name)).map((group) => {
+    const online = group.members.filter((runner) => runner.status === 'online'), busy = online.filter((runner) => runner.busy);
+    const wanted = waiting.some((job) => group.members.some((runner) => canRun(runner, job)));
+    const status = busy.length ? 'Running' : online.length ? 'Online' : group.members.length ? 'Offline' : 'None registered';
+    const why = status === 'Online' ? (wanted ? "Ready, but jobs it could run haven't started yet." : 'Ready for a job.')
+      : status === 'Offline' ? `GitHub can't reach it.${wanted ? ' Jobs it could run are waiting.' : ''}`
+      : status === 'None registered' ? 'A new runner registers for each job. There is none right now.' : '';
+    return {...group, status, why, type: group.single ? 'Local, one job each' : 'Local', online: online.length};
+  });
+  const cloud = [...new Set(rows.filter((row) => row.hosted).map((row) => row.runner))].sort().map((name) => {
+    const own = rows.filter((row) => row.runner === name), latest = own.find((row) => !['Waiting', 'Never started'].includes(row.result) || row.refused);
+    const status = own.some((row) => row.result === 'Running') ? 'Running' : latest && latest.refused ? 'Refusing jobs' : 'Available';
+    return {name, type: 'Cloud', status, refused: own.find((row) => row.refused),
+      why: status === 'Refusing jobs' ? 'GitHub refused the last job sent here before it started. That usually means a payment failed or the spending limit was reached.' : status === 'Available' ? 'GitHub starts one for each job.' : ''};
+  });
+  return [...local, ...cloud];
+}
+
+function card(runner) {
+  const own = allRows().filter((row) => row.runner === runner.name), current = own.filter((row) => row.result === 'Running');
+  const last = own.find((row) => row.finished && row.started), count = (result) => own.filter((row) => row.result === result).length;
+  const facts = el('dl'), fact = (name, ...kids) => facts.append(el('dt', {}, name), el('dd', {}, ...kids));
+  if (!current.length) fact('Current job', runner.status === 'Running' ? 'Starting' : 'None');
+  for (const row of current) fact('Current job', link(row.url, row.job), el('span', {className: 'sub'}, row.branch), el('span', {className: 'sub'}, 'Running for ', since(row.started)), row.step ? el('span', {className: 'sub'}, `Now: ${row.step}`) : null);
+  if (last) fact('Last job', link(last.url, last.job), `: ${last.result.toLowerCase()}`, el('span', {className: 'sub'}, last.branch),
+    el('span', {className: 'sub'}, `Ended ${clock(last.finished)} after ${span(ms(last.finished) - ms(last.started))}`), last.detail ? el('span', {className: 'sub'}, last.detail) : null);
+  if (runner.refused) fact('Last refused', clock(runner.refused.queued));
+  if (runner.single && runner.online > 1) fact('Online now', String(runner.online));
+  const tally = [`${count('Passed')} passed`, `${count('Failed')} failed`];
+  if (count('Canceled')) tally.push(`${count('Canceled')} canceled`);
+  if (count('Never started')) tally.push(`${count('Never started')} never started`);
+  fact('Last 7 days', tally.join(', '));
+  return el('article', {className: 'card'}, el('div', {}, el('h3', {}, runner.name), el('span', {className: 'sub'}, runner.type)), state(runner.status), runner.why ? el('p', {}, runner.why) : null, facts);
+}
+
+// ---- Drawing ----
+const pick = {runner: '', result: '', shown: STEP}, drawn = {};
+const draw = (id, key, make) => { const text = JSON.stringify(key); if (drawn[id] === text) return; drawn[id] = text; $(id).replaceChildren(...make()); };
+const jobCell = (row) => el('td', {}, link(row.url, row.job), el('span', {className: 'sub'}, row.branch), row.detail ? el('span', {className: 'sub'}, row.detail) : null);
+
+function paint() {
+  if ($('live').hidden) return;
+  const rows = allRows(), waiting = rows.filter((row) => row.result === 'Waiting'), running = rows.filter((row) => row.result === 'Running');
+  const list = describeRunners(), today = Math.floor(Date.now() / 6e4);
+  waiting.sort((a, b) => ms(a.queued) - ms(b.queued));
+
+  draw('lede', [lastGood > 0, running.length, waiting.length, waiting[0] && waiting[0].queued], () => {
+    if (!lastGood) return ['Reading from GitHub…'];
+    if (!running.length && !waiting.length) return ['No jobs are running or waiting.'];
+    const queue = !waiting.length ? 'none are' : running.length ? plural(waiting.length, 'is', 'are') : plural(waiting.length, 'job is', 'jobs are');
+    const text = `${running.length ? plural(running.length, 'job is running', 'jobs are running') : 'Nothing is running'}, and ${queue} waiting for a runner.`;
+    return waiting.length ? [text, ' The longest wait is ', since(waiting[0].queued), '.'] : [text];
+  });
+  const alert = trouble || (runnersDenied ? "This token can't read the runner list, so local runners aren't shown. Edit the token on GitHub and add Administration: read-only." : '');
+  $('alert').hidden = !alert;
+  $('alert').textContent = alert;
+
+  draw('cards', [list, rows.length && rows.map((row) => row.id + row.result + row.step)], () => (list.length ? list.map(card) : [el('p', {className: 'note'}, lastGood ? 'No runners found.' : 'Loading runners…')]));
+  $('waitingGroup').hidden = !waiting.length;
+  draw('waiting', waiting.map((row) => row.id), () => waiting.map((row) => el('tr', {}, jobCell(row), el('td', {className: 'wide'}, row.label), el('td', {className: 'fixed'}, clock(row.queued)), el('td', {className: 'fixed end'}, since(row.queued)))));
+
+  const names = [...new Set([...list.map((runner) => runner.name), ...rows.map((row) => row.runner)])].filter(Boolean);
+  if (pick.runner && !names.includes(pick.runner)) names.push(pick.runner);
+  draw('byRunner', names, () => [new Option('All runners', ''), ...names.map((name) => new Option(name))]);
+  $('byRunner').value = pick.runner;
+  const found = rows.filter((row) => !['Waiting', 'Running'].includes(row.result) && (!pick.runner || row.runner === pick.runner) && (!pick.result || row.result === pick.result));
+  draw('history', [pick, found.slice(0, pick.shown).map((row) => row.id), Boolean(lastGood)], () => (found.length ? found.slice(0, pick.shown).map((row) => el('tr', {}, jobCell(row), el('td', {className: 'fixed end'}, state(row.result)),
+    el('td', {className: 'wide'}, row.runner || 'No runner'), el('td', {className: 'fixed'}, clock(row.started || row.queued)), el('td', {className: 'fixed end'}, row.started ? span(ms(row.finished) - ms(row.started)) : '')))
+    : [el('tr', {}, el('td', {colSpan: 5}, history || !lastGood ? 'Loading jobs…' : 'No jobs match.'))]));
+  $('more').hidden = found.length <= pick.shown;
+  $('loading').hidden = !history || history.todo.length < 10;
+  if (history) $('loading').textContent = `Loading older jobs. ${plural(history.todo.length, 'run', 'runs')} to go.`;
+  draw('lanes', [today, list.map((runner) => runner.name), rows.filter((row) => row.started && Date.now() - ms(row.started) < 2 * DAY).map((row) => row.id + row.result)], () => timeline(rows, list));
+  beat();
+}
+
+function timeline(rows, list) {
+  const end = Date.now(), start = end - DAY, at = (time) => ((time - start) / DAY) * 100;
+  const bars = rows.filter((row) => row.started && (row.finished ? ms(row.finished) : end) > start);
+  const order = [...new Set([...list.map((runner) => runner.name), ...bars.map((row) => row.runner)])].filter((name) => bars.some((row) => row.runner === name));
+  if (!order.length) return [el('p', {className: 'note'}, history || !lastGood ? 'Loading jobs…' : 'No runner took a job in this window.')];
+  const tone = {Passed: '--ok', Failed: '--bad', Canceled: '--canceled', Running: '--warn'}, tip = el('div', {className: 'tip', hidden: true});
+  const lanes = order.map((name) => {
+    const own = bars.filter((row) => row.runner === name).map((row) => ({row, from: Math.max(0, at(ms(row.started))), to: at(row.finished ? ms(row.finished) : end)}));
+    const track = el('div', {className: 'track'}, ...own.map(({row, from, to}) => { const bar = el('i'); bar.style.cssText = `left:${from}%;width:calc(${to - from}% - 1px);background:var(${tone[row.result] || '--canceled'})`; return bar; }));
+    track.setAttribute('role', 'img');
+    track.setAttribute('aria-label', `${name}: ${plural(own.length, 'job', 'jobs')} in the last 24 hours. The same jobs are in the history below.`);
+    const show = (event) => {
+      const box = track.getBoundingClientRect(), x = ((event.clientX - box.left) / box.width) * 100, slack = (12 / box.width) * 100;
+      const near = own.map((bar) => ({...bar, gap: Math.max(bar.from - x, x - bar.to, 0)})).sort((a, b) => a.gap - b.gap)[0];
+      tip.hidden = !near || near.gap > slack;
+      if (tip.hidden) return;
+      const {row} = near;
+      tip.replaceChildren(el('b', {}, row.job), el('div', {}, `${row.result}, ${span((row.finished ? ms(row.finished) : Date.now()) - ms(row.started))}`), el('div', {}, row.branch), el('div', {}, `Started ${clock(row.started)}`));
+      const frame = $('lanes').getBoundingClientRect();
+      tip.style.left = `${Math.max(0, Math.min(event.clientX - frame.left + 12, frame.width - tip.offsetWidth))}px`;
+      tip.style.top = `${box.bottom - frame.top + 6}px`;
+    };
+    track.addEventListener('pointermove', show);
+    track.addEventListener('pointerdown', show);
+    track.addEventListener('pointerleave', () => { tip.hidden = true; });
+    return el('div', {className: 'lane'}, el('p', {}, name), track);
+  });
+  const hours = el('div', {className: 'hours'}), first = new Date(start), gap = $('lanes').clientWidth < 520 ? 6 : 3;
+  first.setMinutes(0, 0, 0);
+  for (let time = first.getTime() + 36e5; time < end; time += 36e5) {
+    if (new Date(time).getHours() % gap || at(time) < 4 || at(time) > 96) continue;
+    const tick = el('span', {}, new Date(time).toLocaleTimeString(undefined, {hour: 'numeric'}));
+    tick.style.left = `${at(time)}%`;
+    hours.append(tick);
+  }
+  return [...lanes, hours, tip];
+}
+
+function beat() {
+  document.querySelectorAll('[data-since]').forEach((node) => { node.textContent = span(Date.now() - ms(node.dataset.since)); });
+  $('fresh').textContent = lastGood ? `${trouble ? 'Last updated' : 'Live. Updated'} ${span(Date.now() - lastGood)} ago.` : '';
+}
+
+// ---- Connecting ----
+$('tokenLink').href = `https://github.com/settings/personal-access-tokens/new?${new URLSearchParams({name: 'Runner dashboard', description: 'Read-only: runner status and Actions jobs', target_name: REPO.split('/')[0], expires_in: '90', actions: 'read', administration: 'read'})}`;
+function disconnect(message = '') {
+  session++;
+  token = ''; checking = false; clearTimeout(timer);
+  runners = null; active = new Map(); history = null; lastGood = 0; trouble = ''; fillHistory.ran = false; runs.clear(); changed = true;
+  for (const store of ['localStorage', 'sessionStorage']) safely(() => { window[store].removeItem(TOKEN_KEY); window[store].removeItem(CACHE_KEY); });
+  $('live').hidden = true;
+  $('connect').hidden = false;
+  $('problem').hidden = !message;
+  $('problem').textContent = message;
+}
+function start() {
+  session++;
+  $('connect').hidden = true;
+  $('live').hidden = false;
+  loadCache();
+  paint();
+  check();
+}
+$('form').addEventListener('submit', async (event) => {
+  event.preventDefault();
+  const say = (text) => { $('problem').textContent = text; $('problem').hidden = !text; };
+  token = $('token').value.trim();
+  if (!token || /[^\x21-\x7e]/.test(token)) { token = ''; return say("That doesn't look like a token. It starts with github_pat_."); }
+  say('');
+  $('go').disabled = true;
+  try {
+    await api('actions/runs?per_page=1');
+    const store = $('remember').checked ? 'localStorage' : 'sessionStorage';
+    safely(() => window[store].setItem(TOKEN_KEY, token));
+    $('token').value = '';
+    start();
+  } catch (error) {
+    token = '';
+    say({token: "GitHub didn't accept that token. Check that you copied all of it.", denied: "That token can't see PWA-App. Under Repository access, select PWA-App, and keep Actions: read-only.",
+      limit: "GitHub's hourly request limit is used up. Try again later."}[error.kind] || "Couldn't reach GitHub. Check your connection and try again.");
+  } finally { $('go').disabled = false; }
+});
+$('disconnect').addEventListener('click', () => disconnect());
+$('byRunner').addEventListener('change', () => { pick.runner = $('byRunner').value; pick.shown = STEP; paint(); });
+$('byResult').addEventListener('change', () => { pick.result = $('byResult').value; pick.shown = STEP; paint(); });
+$('more').addEventListener('click', () => { pick.shown += STEP; paint(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) clearTimeout(timer); else if (token && limitedUntil < Date.now()) check(); });
+setInterval(() => { if (!document.hidden && !$('live').hidden) beat(); }, 1000);
+
+token = safely(() => localStorage.getItem(TOKEN_KEY) || sessionStorage.getItem(TOKEN_KEY)) || '';
+if (token) start(); else $('connect').hidden = false;
+</script>
+</body>
+</html>
